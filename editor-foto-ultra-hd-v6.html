@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf0">
+<title>Foto Ultra HD</title>
+<style>
+  :root {
+    --bg: #fffaf0; --card: #ffffff; --soft: #fff4d6; --gold: #f5b82e; --gold-d: #d89b00;
+    --ink: #3b2f12; --muted: #9b8a52; --line: #f1e4b8; --shadow: 0 6px 24px rgba(216,155,0,.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    color: var(--ink); background: linear-gradient(180deg, #fffdf6 0%, #fff6dc 100%);
+    display: flex; flex-direction: column; overflow: hidden;
+    padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+  }
+
+  /* Top bar */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: rgba(255,255,255,.88); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; }
+  .logo { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, #ffe27a, var(--gold)); box-shadow: 0 2px 8px rgba(216,155,0,.35); }
+  .brand small { display: block; font-weight: 500; font-size: 11px; color: var(--muted); margin-top: -2px; }
+  .icon-row { display: flex; gap: 6px; }
+  .icon { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 16px; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
+  .icon:active { transform: scale(.94); }
+  .icon:disabled { opacity: .35; }
+
+  /* Stage */
+  .stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 12px; overflow: hidden; }
+  .empty { text-align: center; padding: 24px; max-width: 340px; }
+  .hero { width: 96px; height: 96px; border-radius: 28px; margin: 0 auto 16px; display: grid; place-items: center; font-size: 42px; background: linear-gradient(135deg, #fff, #ffefb8); box-shadow: var(--shadow); }
+  .empty h2 { font-size: 20px; margin-bottom: 6px; }
+  .empty p { color: var(--muted); font-size: 14px; line-height: 1.5; margin-bottom: 18px; }
+  .btn-main { border: none; border-radius: 14px; padding: 13px 18px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; background: linear-gradient(180deg, #ffe066, var(--gold)); box-shadow: 0 6px 16px rgba(216,155,0,.30); }
+  .btn-main:active { transform: translateY(1px) scale(.99); }
+  .btn-ghost { border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; font-size: 14px; font-weight: 600; color: var(--ink); background: #fff; cursor: pointer; }
+  .btn-ghost:active { transform: scale(.98); }
+
+  #wrap { position: relative; max-width: 100%; max-height: 100%; }
+  #canvas { display: block; max-width: 100%; max-height: calc(100vh - 300px); border-radius: 14px; box-shadow: 0 12px 40px rgba(216,155,0,.22), 0 2px 10px rgba(0,0,0,.06); background: #fff; touch-action: none; }
+  .hold-hint { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 600; background: rgba(59,47,18,.78); color: #fff8dc; padding: 5px 10px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
+  .crop-box { position: absolute; border: 2px dashed var(--gold-d); box-shadow: 0 0 0 9999px rgba(255,250,235,.62); cursor: move; display: none; touch-action: none; }
+  .crop-handle { position: absolute; width: 22px; height: 22px; background: var(--gold); border: 2px solid #fff; border-radius: 50%; right: -11px; bottom: -11px; cursor: nwse-resize; touch-action: none; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+
+  /* Dock */
+  .dock { background: var(--card); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 30px rgba(216,155,0,.10); padding: 12px 12px 10px; }
+  .cta { display: flex; gap: 8px; margin-bottom: 10px; }
+  .cta .btn-main, .cta .btn-ghost { flex: 1; padding: 12px 8px; font-size: 13px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 0 0 auto; border: 1px solid var(--line); background: var(--soft); color: var(--muted); padding: 8px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .tab.active { background: var(--ink); color: #fff8dc; border-color: var(--ink); }
+  .panel { max-height: 38vh; overflow-y: auto; padding: 6px 2px 4px; -webkit-overflow-scrolling: touch; }
+
+  /* Filter cards */
+  .filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .fcard { border: 2px solid transparent; background: var(--soft); border-radius: 14px; padding: 4px 4px 6px; cursor: pointer; text-align: center; }
+  .fcard canvas { width: 100%; aspect-ratio: 1; border-radius: 10px; display: block; background: #fff; }
+  .fcard span { display: block; font-size: 11px; font-weight: 600; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fcard.active { border-color: var(--gold-d); background: #fff3c4; }
+  .fcard:active { transform: scale(.97); }
+
+  /* Sliders */
+  .group-title { font-size: 12px; font-weight: 700; color: var(--gold-d); text-transform: uppercase; letter-spacing: .04em; margin: 4px 0 8px; }
+  .sl { margin-bottom: 12px; }
+  .sl .tl { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .sl .tl b { color: var(--gold-d); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: var(--line); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--gold); border: 3px solid #fff; cursor: pointer; }
+  .link { background: none; border: none; color: var(--gold-d); font-weight: 700; font-size: 13px; cursor: pointer; }
+  .row-end { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 12px 8px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; color: var(--ink); }
+  .chip:active { transform: scale(.97); }
+  .chip.active { background: #fff3c4; border-color: var(--gold-d); }
+  .chip .e { display: block; font-size: 20px; margin-bottom: 3px; }
+  .emo { font-size: 22px; padding: 8px 0; }
+  .sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+  .sw.active { box-shadow: 0 0 0 3px var(--gold); }
+  .swrow { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 12px; }
+  .pos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 120px; margin: 6px 0 12px; }
+  .pos button { height: 34px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .pos button.active { background: var(--gold); border-color: var(--gold-d); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  input[type=text], select { width: 100%; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 12px; padding: 11px 12px; font-size: 14px; }
+  .note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 4px; }
+  .sec { margin-bottom: 14px; }
+  .sec h4 { font-size: 13px; margin-bottom: 8px; }
+
+  /* Busy & toast */
+  .busy { position: fixed; inset: 0; background: rgba(255,250,235,.75); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; z-index: 50; font-weight: 700; }
+  .busy.show { display: flex; }
+  .spin { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--gold-d); animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .toast { position: fixed; left: 50%; bottom: 170px; transform: translateX(-50%) translateY(10px); background: var(--ink); color: #fff8dc; padding: 11px 16px; border-radius: 14px; font-size: 13px; font-weight: 600; opacity: 0; transition: .25s; pointer-events: none; z-index: 60; max-width: 88vw; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .home { flex:1; min-height:0; width:100%; display:flex; flex-direction:column; justify-content:center; gap:10px; padding:12px 0; overflow:hidden; }
+  .home-head { text-align:center; padding:0 20px 6px; }
+  .home-head h2 { font-size:20px; margin-bottom:4px; }
+  .home-head p { font-size:13px; color:var(--muted); }
+  .carousel { display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; padding:8px 18px 12px; scrollbar-width:none; }
+  .carousel::-webkit-scrollbar { display:none; }
+  .mcard { flex:0 0 86%; scroll-snap-align:center; border-radius:24px; padding:22px; min-height:320px; display:flex; flex-direction:column; justify-content:space-between; gap:18px; background:linear-gradient(160deg,#ffffff,#ffefb8); border:1px solid var(--line); box-shadow:var(--shadow); }
+  .mcard.video { background:linear-gradient(160deg,#fffdf6,#ffe08a); }
+  .mcard .ic { font-size:46px; margin-bottom:8px; }
+  .mcard h3 { font-size:22px; margin-bottom:6px; }
+  .mcard p { font-size:14px; line-height:1.5; opacity:.8; }
+  .mbtns { display:flex; flex-direction:column; gap:8px; }
+  .mbtns .btn-main, .mbtns .btn-ghost { width:100%; }
+  .dots { display:flex; justify-content:center; gap:6px; }
+  .dot { width:8px; height:8px; border-radius:999px; background:var(--line); transition:.2s; }
+  .dot.active { width:22px; background:var(--gold-d); }
+
+  .vview { position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; background:linear-gradient(180deg,#fffdf6,#fff6dc); }
+  .vstage { flex:1; min-height:0; position:relative; display:flex; align-items:center; justify-content:center; padding:12px; }
+  #vcanvas { max-width:100%; max-height:100%; border-radius:14px; box-shadow:0 12px 40px rgba(216,155,0,.22); background:#fff; }
+  .vbar { background:#fff; padding:10px 14px 4px; border-top:1px solid var(--line); }
+  .vrow { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .vtime { flex:1; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .vhidden { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">✨</div>
+    <div>Foto Ultra HD<small>Edit cepat & tajam</small></div>
+  </div>
+  <div class="icon-row">
+    <button class="icon" id="homeBtn" title="Beranda">🏠</button>
+    <button class="icon" id="undoBtn" title="Undo" disabled>↶</button>
+    <button class="icon" id="redoBtn" title="Redo" disabled>↷</button>
+    <button class="icon" id="resetBtn" title="Reset" disabled>⟲</button>
+    <button class="icon" id="newBtn" title="Ganti foto">🖼</button>
+  </div>
+</header>
+
+<main class="stage">
+  <div class="home" id="home">
+    <div class="home-head"><h2>Mau edit apa hari ini?</h2><p>Geser kartu ke samping untuk memilih</p></div>
+    <div class="carousel" id="carousel">
+      <div class="mcard">
+        <div><div class="ic">📷</div><h3>Edit Foto</h3><p>28 filter dengan preview, penyesuaian warna lengkap, teks, stiker, bingkai, dan simpan dalam resolusi tinggi.</p></div>
+        <div class="mbtns">
+          <button class="btn-main" id="homePick">Pilih Foto dari Galeri</button>
+          <div class="grid2"><button class="btn-ghost" id="homeCam">Kamera</button><button class="btn-ghost" id="homeUltra">✨ Ultra HD Cepat</button></div>
+        </div>
+      </div>
+      <div class="mcard video">
+        <div><div class="ic">🎬</div><h3>Edit Video</h3><p>Filter dan warna untuk video, potong bagian awal dan akhir, putar 90°, lalu simpan hasilnya dengan suara.</p></div>
+        <div class="mbtns"><button class="btn-main" id="homeVideo">Pilih Video</button></div>
+      </div>
+    </div>
+    <div class="dots"><span class="dot active"></span><span class="dot"></span></div>
+  </div>
+  <div class="empty" id="empty">
+    <div class="hero">📷</div>
+    <h2>Mulai edit fotomu</h2>
+    <p>Pilih foto dari galeri atau ambil langsung dari kamera. Satu ketukan untuk hasil Ultra HD.</p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+      <button class="btn-main" id="pickBtn">Pilih Foto</button>
+      <button class="btn-ghost" id="camBtn">Kamera</button>
+    </div>
+  </div>
+  <div id="wrap" hidden>
+    <canvas id="canvas"></canvas>
+    <div class="hold-hint">Tahan foto untuk lihat asli</div>
+    <div class="crop-box" id="cropBox"><div class="crop-handle" id="cropHandle"></div></div>
+  </div>
+</main>
+
+<section class="dock" id="dock" hidden>
+  <div class="cta">
+    <button class="btn-main" id="autoBtn">✨ Ultra HD Otomatis</button>
+    <button class="btn-ghost" id="saveBtn">⬇ Simpan</button>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" data-panel="filter">Filter</button>
+    <button class="tab" data-panel="atur">Atur</button>
+    <button class="tab" data-panel="efek">Efek</button>
+    <button class="tab" data-panel="warna">Warna</button>
+    <button class="tab" data-panel="putar">Putar</button>
+    <button class="tab" data-panel="crop">Crop</button>
+    <button class="tab" data-panel="tambah">Teks & Stiker</button>
+    <button class="tab" data-panel="simpan">Simpan</button>
+  </nav>
+
+  <!-- FILTER -->
+  <div class="panel" id="p-filter">
+    <div class="filters" id="filterGrid"></div>
+    <div class="grid2" style="margin-top:10px">
+      <button class="btn-ghost" id="saveFilterBtn">＋ Simpan filter saya</button>
+      <button class="btn-ghost" id="clearCustomBtn">Hapus filter saya</button>
+    </div>
+    <p class="note">Filter saya: pengaturan yang sedang kamu pakai bisa disimpan sebagai filter sendiri selama halaman ini dibuka.</p>
+  </div>
+
+  <!-- ATUR -->
+  <div class="panel" id="p-atur" hidden>
+    <div class="grid2" style="margin-bottom:12px">
+      <button class="chip" id="autoLevelBtn"><span class="e">🎚</span>Auto Level</button>
+      <button class="chip" id="autoWbBtn"><span class="e">🌤</span>Auto Warna Putih</button>
+    </div>
+    <div class="row-end"><button class="link" data-reset="atur">Reset bagian ini</button></div>
+    <div id="sl-atur"></div>
+  </div>
+
+  <!-- EFEK -->
+  <div class="panel" id="p-efek" hidden>
+    <div class="row-end"><button class="link" data-reset="efek">Reset bagian ini</button></div>
+    <div id="sl-efek"></div>
+  </div>
+
+  <!-- WARNA -->
+  <div class="panel" id="p-warna" hidden>
+    <div class="row-end"><button class="link" data-reset="warna">Reset bagian ini</button></div>
+    <div id="sl-warna"></div>
+  </div>
+
+  <!-- PUTAR -->
+  <div class="panel" id="p-putar" hidden>
+    <div class="grid4" style="margin-bottom:12px">
+      <button class="chip" id="rotL"><span class="e">⟲</span>Kiri 90°</button>
+      <button class="chip" id="rotR"><span class="e">⟳</span>Kanan 90°</button>
+      <button class="chip" id="flipH"><span class="e">⇆</span>Balik H</button>
+      <button class="chip" id="flipV"><span class="e">⇅</span>Balik V</button>
+    </div>
+    <div class="sec">
+      <h4>Putar bebas: <b id="angleVal">0°</b></h4>
+      <input type="range" id="angle" min="-45" max="45" value="0" step="1">
+      <div class="grid2" style="margin-top:8px"><button class="btn-ghost" id="angleReset">Reset sudut</button><button class="btn-main" id="angleApply">Terapkan sudut</button></div>
+    </div>
+    <div class="sec">
+      <h4>Ukuran maksimal</h4>
+      <div class="grid2">
+        <select id="resizeSel">
+          <option value="0">Tetap (asli)</option>
+          <option value="1080">Maks 1080 px</option>
+          <option value="1920">Maks 1920 px</option>
+          <option value="2560">Maks 2560 px</option>
+        </select>
+        <button class="btn-main" id="resizeApply">Terapkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CROP -->
+  <div class="panel" id="p-crop" hidden>
+    <div class="grid4" id="ratios" style="margin-bottom:12px">
+      <button class="chip active" data-ratio="free">Bebas</button>
+      <button class="chip" data-ratio="1">1:1</button>
+      <button class="chip" data-ratio="0.8">4:5</button>
+      <button class="chip" data-ratio="1.7778">16:9</button>
+    </div>
+    <div class="grid2">
+      <button class="btn-ghost" id="cancelCrop">Batal</button>
+      <button class="btn-main" id="applyCrop">Terapkan crop</button>
+    </div>
+  </div>
+
+  <!-- TAMBAH: teks, stiker, bingkai -->
+  <div class="panel" id="p-tambah" hidden>
+    <div class="sec">
+      <h4>Teks</h4>
+      <input type="text" id="textInput" placeholder="Tulis teks di sini" maxlength="40">
+      <div class="sl" style="margin-top:10px"><div class="tl"><span>Ukuran teks</span><b id="v-tsize">7</b></div><input type="range" id="tsize" min="2" max="20" value="7"></div>
+      <div class="swrow" id="textColors">
+        <div class="sw active" data-c="#ffffff" style="background:#fff"></div>
+        <div class="sw" data-c="#3b2f12" style="background:#3b2f12"></div>
+        <div class="sw" data-c="#f5b82e" style="background:#f5b82e"></div>
+        <div class="sw" data-c="#ff5c8a" style="background:#ff5c8a"></div>
+        <div class="sw" data-c="#2ec4b6" style="background:#2ec4b6"></div>
+      </div>
+      <div class="pos" id="posGrid">
+        <button data-x="0.15" data-y="0.15"></button><button data-x="0.5" data-y="0.15"></button><button data-x="0.85" data-y="0.15"></button>
+        <button data-x="0.15" data-y="0.5"></button><button class="active" data-x="0.5" data-y="0.5"></button><button data-x="0.85" data-y="0.5"></button>
+        <button data-x="0.15" data-y="0.85"></button><button data-x="0.5" data-y="0.85"></button><button data-x="0.85" data-y="0.85"></button>
+      </div>
+      <div class="grid2"><button class="btn-main" id="addText">＋ Tambah teks</button><button class="btn-ghost" id="clearText">Hapus semua teks</button></div>
+    </div>
+    <div class="sec">
+      <h4>Stiker emoji</h4>
+      <div class="grid4" id="emojiGrid"></div>
+      <div class="sl" style="margin-top:10px"><div class="tl"><span>Ukuran stiker</span><b id="v-ssize">12</b></div><input type="range" id="ssize" min="4" max="30" value="12"></div>
+      <div class="grid2"><button class="btn-main" id="addSticker">＋ Tambah stiker</button><button class="btn-ghost" id="clearSticker">Hapus stiker</button></div>
+    </div>
+    <div class="sec">
+      <h4>Bingkai</h4>
+      <div class="sl"><div class="tl"><span>Tebal bingkai</span><b id="v-border">0</b></div><input type="range" id="border" min="0" max="12" value="0"></div>
+      <div class="swrow" id="borderColors">
+        <div class="sw active" data-c="#ffffff" style="background:#fff"></div>
+        <div class="sw" data-c="#111111" style="background:#111"></div>
+        <div class="sw" data-c="#f5b82e" style="background:#f5b82e"></div>
+        <div class="sw" data-c="#fde7ef" style="background:#fde7ef"></div>
+        <div class="sw" data-c="#e8f4ff" style="background:#e8f4ff"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMPAN -->
+  <div class="panel" id="p-simpan" hidden>
+    <div class="field">
+      <label>Ukuran hasil</label>
+      <select id="exportScale">
+        <option value="1">Asli</option>
+        <option value="2" selected>2x (Ultra HD)</option>
+        <option value="3">3x (maksimal)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Format</label>
+      <select id="exportFormat">
+        <option value="image/jpeg" selected>JPG (kecil, tajam)</option>
+        <option value="image/png">PNG (kualitas penuh)</option>
+        <option value="image/webp">WEBP (kecil & bagus)</option>
+      </select>
+    </div>
+    <div class="grid2" style="margin-top:6px">
+      <button class="btn-main" id="exportBtn">⬇ Unduh</button>
+      <button class="btn-ghost" id="shareBtn">↗ Bagikan</button>
+    </div>
+    <p class="note">Hasil 2x memperbesar ukuran dan merapikan ketajaman. Foto yang sudah sangat besar otomatis tidak diperbesar lagi supaya HP tidak berat.</p>
+  </div>
+</section>
+
+<section class="vview" id="vview" hidden>
+  <header class="top">
+    <button class="icon" id="vBack" title="Kembali">←</button>
+    <div class="brand"><div class="logo">🎬</div><div>Edit Video<small id="vInfo">Pilih video dulu</small></div></div>
+    <button class="icon" id="vPick" title="Pilih video">📁</button>
+  </header>
+  <div class="vstage">
+    <div class="empty" id="vEmpty">
+      <div class="hero">🎬</div>
+      <h2>Edit video kamu</h2>
+      <p>Tambah filter, atur warna, potong bagian awal dan akhir, lalu simpan hasilnya.</p>
+      <button class="btn-main" id="vPick2">Pilih Video</button>
+    </div>
+    <canvas id="vcanvas" hidden></canvas>
+    <video id="vid" class="vhidden" playsinline preload="auto"></video>
+  </div>
+  <div class="vbar">
+    <div class="vrow">
+      <button class="icon" id="vPlay" title="Putar">▶</button>
+      <span class="vtime" id="vTime">0:00 / 0:00</span>
+      <button class="icon" id="vRot" title="Putar 90°">⟳</button>
+    </div>
+    <div class="sl"><div class="tl"><span>Mulai</span><b id="vStartV">0.0 d</b></div><input type="range" id="vStart" min="0" max="0" step="0.1" value="0"></div>
+    <div class="sl"><div class="tl"><span>Selesai</span><b id="vEndV">0.0 d</b></div><input type="range" id="vEnd" min="0" max="0" step="0.1" value="0"></div>
+  </div>
+  <div class="dock">
+    <nav class="tabs">
+      <button class="tab active" data-vtab="filter">Filter</button>
+      <button class="tab" data-vtab="atur">Atur</button>
+      <button class="tab" data-vtab="simpan">Simpan</button>
+    </nav>
+    <div class="panel" id="vp-filter"><div class="grid3" id="vFilters"></div></div>
+    <div class="panel" id="vp-atur" hidden><div id="vSliders"></div></div>
+    <div class="panel" id="vp-simpan" hidden>
+      <button class="btn-main" id="vRec" style="width:100%">⏺ Rekam & Simpan</button>
+      <p class="note" id="vStatus">Video disimpan dengan filter dan potongan yang kamu pilih, termasuk suaranya. Rekaman berjalan real-time, jadi butuh waktu sama dengan panjang klip.</p>
+    </div>
+  </div>
+</section>
+<input type="file" id="vidInput" accept="video/*">
+<input type="file" id="fileInput" accept="image/*">
+<input type="file" id="camInput" accept="image/*" capture="environment">
+<div class="busy" id="busy"><div class="spin"></div><div id="busyText">Memproses…</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  // ---------- State ----------
+  let base = null, original = null, prev = null;
+  let history = [], future = [];
+  let params = defaults();
+  let overlay = emptyOverlay();
+  let customFilters = [];
+  let activeFilter = 'Asli';
+  let showingOriginal = false;
+  let cropRect = null, cropRatio = null, dragging = null;
+  let textColor = '#ffffff', borderColor = '#ffffff', textPos = { x: 0.5, y: 0.5 };
+  let stickerPos = { x: 0.5, y: 0.5 }, angleDeg = 0;
+  const PREVIEW_MAX = 1100;
+  const MAX_PIXELS = 16e6;
+
+  function defaults() {
+    return { brightness:0, exposure:0, contrast:0, highlights:0, shadows:0, gamma:0,
+             saturation:0, vibrance:0, temperature:0, tint:0, hue:0,
+             fade:0, sepia:0, clarity:0, glow:0, grain:0, vignette:0, sharpen:0, blur:0,
+             red:0, green:0, blue:0, smooth:0 };
+  }
+  function emptyOverlay() { return { texts: [], stickers: [], border: { w: 0, c: '#ffffff' } }; }
+
+  // ---------- Slider per grup ----------
+  const GROUPS = {
+    atur: [
+      ['brightness','Kecerahan',-100,100], ['exposure','Exposure',-100,100], ['contrast','Kontras',-100,100],
+      ['highlights','Highlight',-100,100], ['shadows','Bayangan',-100,100], ['gamma','Gamma (tengah)',-50,50],
+      ['saturation','Saturasi',-100,100], ['vibrance','Vibrance (warna halus)',-100,100], ['hue','Rona (hue)',-180,180],
+    ],
+    efek: [
+      ['clarity','Clarity (detail)',-100,100], ['smooth','Haluskan kulit',0,100], ['sharpen','Ketajaman',0,100], ['glow','Glow (cahaya lembut)',0,100],
+      ['fade','Pudar film',0,100], ['sepia','Sepia',0,100], ['grain','Grain (bintik film)',0,100],
+      ['vignette','Vignette (sudut gelap)',0,100], ['blur','Blur',0,100],
+    ],
+    warna: [
+      ['temperature','Suhu (hangat ↔ sejuk)',-100,100], ['tint','Tint (hijau ↔ magenta)',-100,100],
+      ['red','Kanal merah',-100,100], ['green','Kanal hijau',-100,100], ['blue','Kanal biru',-100,100],
+    ],
+  };
+
+  // ---------- Filter ----------
+  const BUILTIN = [
+    ['Asli', {}],
+    ['Ultra HD', { contrast:12, saturation:18, shadows:12, highlights:-8, sharpen:40, clarity:20 }],
+    ['Cerah', { brightness:12, contrast:6, saturation:8 }],
+    ['Vivid', { saturation:38, vibrance:20, contrast:14, sharpen:20 }],
+    ['Hangat', { temperature:38, saturation:8, highlights:-5 }],
+    ['Sejuk', { temperature:-35, saturation:4, contrast:6 }],
+    ['Golden', { temperature:45, brightness:6, saturation:14, highlights:-10, shadows:10, glow:12 }],
+    ['Pastel', { saturation:-18, brightness:10, contrast:-12, fade:20 }],
+    ['Film', { contrast:10, fade:25, saturation:-12, temperature:12, sharpen:15, vignette:18, grain:12 }],
+    ['Vintage', { sepia:30, contrast:-8, saturation:-20, vignette:30, temperature:15, fade:15 }],
+    ['Matte', { contrast:-14, fade:30, saturation:-10, shadows:14 }],
+    ['Sinematik', { contrast:22, temperature:-12, saturation:-8, shadows:-12, highlights:-6, vignette:22, clarity:12 }],
+    ['Dramatis', { contrast:40, saturation:-10, shadows:-22, highlights:14, vignette:40, clarity:25 }],
+    ['Malam', { brightness:-8, temperature:-25, contrast:12, saturation:-6, vignette:25 }],
+    ['Potret', { temperature:14, saturation:6, brightness:4, contrast:-4, sharpen:12, glow:10 }],
+    ['Pudar', { contrast:-20, brightness:10, saturation:-15, highlights:-10 }],
+    ['Sepia', { sepia:85 }],
+    ['Hitam Putih', { saturation:-100, contrast:8 }],
+    ['B&W Tajam', { saturation:-100, contrast:35, sharpen:25, clarity:20 }],
+    ['Neon', { saturation:55, contrast:25, hue:-12, brightness:-4, vibrance:25 }],
+    ['Teal Oranye', { temperature:20, tint:-10, contrast:18, saturation:12, shadows:-10, highlights:8 }],
+    ['Mint', { tint:-18, saturation:-5, brightness:6, fade:12, temperature:-10 }],
+    ['Mawar', { tint:12, temperature:10, brightness:8, saturation:5, fade:10, glow:12 }],
+    ['Senja', { temperature:50, tint:8, saturation:20, glow:18, contrast:8 }],
+    ['Cyber', { hue:20, saturation:30, contrast:30, tint:-25, clarity:15 }],
+    ['Retro', { sepia:18, saturation:-15, contrast:6, temperature:20, grain:20, vignette:20 }],
+    ['Noir', { saturation:-100, contrast:50, shadows:-30, vignette:35, clarity:25 }],
+    ['Lembut', { glow:25, clarity:-20, contrast:-6, brightness:6, saturation:5 }],
+    ['HDR Pop', { clarity:45, vibrance:35, contrast:15, sharpen:35, shadows:15, highlights:-15 }],
+    ['Ultra Tajam', { clarity:35, sharpen:70, vibrance:15, contrast:10 }],
+  ];
+  function allFilters() { return BUILTIN.concat(customFilters.map(c => [c.name, c.p, true])); }
+
+  // ---------- Utilitas ----------
+  const clamp = (v, a = 0, b = 255) => (v < a ? a : v > b ? b : v);
+  const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  const cloneCanvas = (src) => { const c = makeCanvas(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); return c; };
+  const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  const cloneOverlay = (o) => JSON.parse(JSON.stringify(o));
+  function makePrev(src) {
+    const s = Math.min(1, PREVIEW_MAX / Math.max(src.width, src.height));
+    const c = makeCanvas(src.width * s, src.height * s);
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
+  function busy(on, text) { $('busyText').textContent = text || 'Memproses…'; $('busy').classList.toggle('show', !!on); }
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  // ---------- Mesin efek ----------
+  function applyEffects(src, rawP) {
+    const p = Object.assign(defaults(), rawP);
+    const w = src.width, h = src.height;
+    const out = makeCanvas(w, h);
+    const c = out.getContext('2d', { willReadFrequently: true });
+    const f = [];
+    if (p.blur > 0) f.push(`blur(${(p.blur / 100 * w / 120).toFixed(2)}px)`);
+    f.push(`brightness(${(1 + (p.brightness + p.exposure * 0.6) / 100).toFixed(3)})`);
+    f.push(`contrast(${(1 + p.contrast / 100).toFixed(3)})`);
+    f.push(`saturate(${Math.max(0, 1 + p.saturation / 100).toFixed(3)})`);
+    f.push(`sepia(${(p.sepia / 100).toFixed(3)})`);
+    f.push(`hue-rotate(${p.hue}deg)`);
+    c.filter = f.join(' ');
+    c.drawImage(src, 0, 0);
+    c.filter = 'none';
+
+    const needPixels = p.highlights || p.shadows || p.temperature || p.tint || p.fade || p.gamma ||
+                       p.vibrance || p.red || p.green || p.blue || p.grain || p.clarity || p.smooth;
+    if (needPixels) {
+      let blurData = null;
+      if (p.clarity || p.smooth) {
+        const bc = makeCanvas(w, h), bx = bc.getContext('2d');
+        bx.filter = `blur(${Math.max(2, Math.round(Math.min(w, h) / 45))}px)`;
+        bx.drawImage(out, 0, 0);
+        blurData = bx.getImageData(0, 0, w, h).data;
+      }
+      const img = c.getImageData(0, 0, w, h), d = img.data;
+      const hiK = p.highlights * 0.6, shK = -p.shadows * 0.6, tK = p.temperature * 0.3, tiK = p.tint * 0.3;
+      const fd = p.fade / 100, clK = p.clarity / 100 * 0.9, smK = p.smooth / 100 * 0.8;
+      const gExp = Math.pow(2, -p.gamma / 100), vib = p.vibrance / 100;
+      const rK = p.red * 0.6, gK = p.green * 0.6, bK = p.blue * 0.6, gr = p.grain * 0.5;
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i], g = d[i+1], b = d[i+2];
+        if (smK && blurData) {
+          const skin = r > 60 && r > g && g > b * 0.8 && (r - b) > 12 && (r - b) < 110;
+          if (skin) {
+            r = r * (1 - smK) + blurData[i] * smK;
+            g = g * (1 - smK) + blurData[i+1] * smK;
+            b = b * (1 - smK) + blurData[i+2] * smK;
+          }
+        }
+        if (clK && blurData) {
+          r += clK * (r - blurData[i]); g += clK * (g - blurData[i+1]); b += clK * (b - blurData[i+2]);
+        }
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        const adj = lum > 0.5 ? hiK * (lum - 0.5) * 2 : shK * (0.5 - lum) * 2;
+        r += adj + tK; g += adj + tiK; b += adj - tK;
+        r -= tiK * 0.5; b -= tiK * 0.5;
+        r += rK; g += gK; b += bK;
+        if (vib) {
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = (mx - mn) / 255;
+          const mean = (r + g + b) / 3, amt = vib * (1 - sat) * 1.2 + (vib > 0 ? 0 : vib * 0.5);
+          r = mean + (r - mean) * (1 + amt); g = mean + (g - mean) * (1 + amt); b = mean + (b - mean) * (1 + amt);
+        }
+        if (p.gamma) {
+          r = 255 * Math.pow(clamp(r, 0, 255) / 255, gExp);
+          g = 255 * Math.pow(clamp(g, 0, 255) / 255, gExp);
+          b = 255 * Math.pow(clamp(b, 0, 255) / 255, gExp);
+        }
+        if (fd) {
+          r = r * (1 - 0.2 * fd) + 40 * fd; g = g * (1 - 0.2 * fd) + 40 * fd; b = b * (1 - 0.2 * fd) + 40 * fd;
+        }
+        if (gr) { const n = (Math.random() - 0.5) * gr * 60; r += n; g += n; b += n; }
+        d[i] = clamp(r); d[i+1] = clamp(g); d[i+2] = clamp(b);
+      }
+      c.putImageData(img, 0, 0);
+    }
+    if (p.sharpen > 0) sharpen(c, w, h, p.sharpen / 100);
+    if (p.glow > 0) {
+      const gl = makeCanvas(w, h), gx = gl.getContext('2d');
+      gx.filter = `blur(${Math.max(4, Math.round(Math.min(w, h) / 30))}px)`;
+      gx.drawImage(out, 0, 0);
+      c.save();
+      c.globalCompositeOperation = 'screen';
+      c.globalAlpha = p.glow / 100 * 0.6;
+      c.drawImage(gl, 0, 0);
+      c.restore();
+    }
+    if (p.vignette > 0) {
+      const g = c.createRadialGradient(w/2, h/2, Math.min(w,h) * 0.3, w/2, h/2, Math.max(w,h) * 0.75);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, `rgba(0,0,0,${(p.vignette / 100 * 0.9).toFixed(2)})`);
+      c.fillStyle = g; c.fillRect(0, 0, w, h);
+    }
+    return out;
+  }
+
+  function sharpen(c, w, h, amount) {
+    const src = c.getImageData(0, 0, w, h), s = src.data;
+    const tmp = makeCanvas(w, h), tc = tmp.getContext('2d');
+    tc.filter = 'blur(1.2px)';
+    tc.drawImage(c.canvas, 0, 0);
+    const bl = tc.getImageData(0, 0, w, h).data;
+    const k = amount * 1.3;
+    for (let i = 0; i < s.length; i += 4) {
+      s[i]   = clamp(s[i]   + k * (s[i]   - bl[i]));
+      s[i+1] = clamp(s[i+1] + k * (s[i+1] - bl[i+1]));
+      s[i+2] = clamp(s[i+2] + k * (s[i+2] - bl[i+2]));
+    }
+    c.putImageData(src, 0, 0);
+  }
+
+  // Gabungkan efek + bingkai + teks + stiker menjadi hasil akhir
+  function compose(src, p, ov) {
+    const fx = applyEffects(src, p);
+    let out = fx;
+    if (ov.border.w > 0) {
+      const bw = Math.round(Math.min(fx.width, fx.height) * ov.border.w / 100);
+      out = makeCanvas(fx.width + bw * 2, fx.height + bw * 2);
+      const bc = out.getContext('2d');
+      bc.fillStyle = ov.border.c; bc.fillRect(0, 0, out.width, out.height);
+      bc.drawImage(fx, bw, bw);
+    }
+    const c = out.getContext('2d');
+    const W = out.width, H = out.height, m = Math.min(W, H);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    ov.stickers.forEach((s) => {
+      c.font = `${Math.round(s.size / 100 * m)}px "Apple Color Emoji","Segoe UI Emoji",system-ui,sans-serif`;
+      c.fillText(s.emoji, s.x * W, s.y * H);
+    });
+    ov.texts.forEach((t) => {
+      const fs = Math.round(t.size / 100 * m);
+      c.font = `800 ${fs}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+      c.lineJoin = 'round';
+      c.lineWidth = Math.max(2, Math.round(fs / 6));
+      c.strokeStyle = t.color === '#3b2f12' ? 'rgba(255,255,255,.85)' : 'rgba(40,30,5,.55)';
+      c.strokeText(t.text, t.x * W, t.y * H);
+      c.fillStyle = t.color;
+      c.fillText(t.text, t.x * W, t.y * H);
+    });
+    return out;
+  }
+
+  // ---------- Render preview ----------
+  let rafId = 0;
+  function scheduleRender() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      if (!prev) return;
+      const out = showingOriginal ? prev : compose(prev, params, overlay);
+      canvas.width = out.width; canvas.height = out.height;
+      ctx.drawImage(out, 0, 0);
+      updateButtons();
+    });
+  }
+
+  // ---------- Slider ----------
+  function buildSliders() {
+    Object.keys(GROUPS).forEach((g) => {
+      const host = $('sl-' + g);
+      GROUPS[g].forEach(([k, name, min, max]) => {
+        const div = document.createElement('div');
+        div.className = 'sl';
+        div.innerHTML = `<div class="tl"><span>${name}</span><b id="v-${k}"></b></div><input type="range" id="s-${k}" min="${min}" max="${max}" step="1">`;
+        host.appendChild(div);
+        const el = div.querySelector('input');
+        el.addEventListener('input', () => {
+          params[k] = parseFloat(el.value);
+          $('v-' + k).textContent = params[k];
+          setActiveFilter(null);
+          scheduleRender();
+        });
+        el.addEventListener('change', () => pushHistory());
+      });
+    });
+  }
+  function syncSliders() {
+    Object.keys(GROUPS).forEach((g) => GROUPS[g].forEach(([k]) => {
+      $('s-' + k).value = params[k];
+      $('v-' + k).textContent = params[k];
+    }));
+    updateButtons();
+  }
+  function resetGroup(g) {
+    pushHistory();
+    GROUPS[g].forEach(([k]) => { params[k] = 0; });
+    syncSliders(); scheduleRender(); setActiveFilter(null);
+  }
+  document.querySelectorAll('[data-reset]').forEach((b) => { b.onclick = () => resetGroup(b.dataset.reset); });
+
+  // ---------- Filter cards ----------
+  function setActiveFilter(name) { activeFilter = name; markFilter(); }
+  function markFilter() {
+    document.querySelectorAll('.fcard').forEach((b) => b.classList.toggle('active', b.dataset.name === activeFilter));
+  }
+  function buildFilterGrid() {
+    const grid = $('filterGrid');
+    grid.innerHTML = '';
+    allFilters().forEach(([name, preset]) => {
+      const btn = document.createElement('button');
+      btn.className = 'fcard'; btn.dataset.name = name;
+      btn.innerHTML = `<canvas width="120" height="120"></canvas><span>${name}</span>`;
+      btn.onclick = () => {
+        if (!prev) return;
+        pushHistory();
+        params = Object.assign(defaults(), preset);
+        syncSliders(); scheduleRender(); setActiveFilter(name);
+        toast('Filter: ' + name);
+      };
+      grid.appendChild(btn);
+    });
+    refreshThumbs();
+    markFilter();
+  }
+  function refreshThumbs() {
+    if (!prev) return;
+    const side = Math.min(prev.width, prev.height);
+    const sx = (prev.width - side) / 2, sy = (prev.height - side) / 2;
+    const small = makeCanvas(120, 120);
+    small.getContext('2d').drawImage(prev, sx, sy, side, side, 0, 0, 120, 120);
+    document.querySelectorAll('.fcard').forEach((btn) => {
+      const found = allFilters().find(f => f[0] === btn.dataset.name);
+      if (!found) return;
+      const cv = btn.querySelector('canvas');
+      cv.width = 120; cv.height = 120;
+      cv.getContext('2d').drawImage(applyEffects(small, found[1]), 0, 0);
+    });
+  }
+  $('saveFilterBtn').onclick = () => {
+    if (!prev) return;
+    const name = 'Filter ' + (customFilters.length + 1);
+    customFilters.push({ name, p: Object.assign({}, params) });
+    buildFilterGrid(); setActiveFilter(name);
+    toast('Filter disimpan: ' + name);
+  };
+  $('clearCustomBtn').onclick = () => { customFilters = []; buildFilterGrid(); toast('Filter saya dihapus'); };
+
+  // ---------- Auto tools ----------
+  function histogramStats(src) {
+    const w = src.width, h = src.height;
+    const d = src.getContext('2d').getImageData(0, 0, w, h).data;
+    let sr = 0, sg = 0, sb = 0, sum = 0, sum2 = 0, n = 0, lo = 0, hi = 0;
+    const hist = new Array(256).fill(0);
+    for (let i = 0; i < d.length; i += 16) {
+      const r = d[i], g = d[i+1], b = d[i+2];
+      const l = (0.299 * r + 0.587 * g + 0.114 * b);
+      sr += r; sg += g; sb += b;
+      const lv = l / 255;
+      sum += lv; sum2 += lv * lv; n++;
+      hist[Math.round(l)]++;
+      if (lv < 0.1) lo++;
+      if (lv > 0.9) hi++;
+    }
+    const pct = (q) => { let acc = 0; const target = n * q; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= target) return v; } return 255; };
+    const mean = sum / n, std = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
+    return { mean, std, lo: lo / n, hi: hi / n, p05: pct(0.005), p99: pct(0.995), ar: sr / n, ag: sg / n, ab: sb / n };
+  }
+
+  async function runAuto(kind) {
+    if (!prev) return;
+    busy(true, 'Menganalisis foto…'); await nextFrame();
+    pushHistory();
+    const s = histogramStats(prev);
+    if (kind === 'ultra') {
+      params = Object.assign(defaults(), {
+        brightness: clamp(Math.round((0.5 - s.mean) * 45), -18, 18),
+        contrast: clamp(Math.round((0.24 - s.std) * 160) + 10, 4, 35),
+        saturation: 18, vibrance: 15, clarity: 18,
+        highlights: s.hi > 0.08 ? -15 : 0,
+        shadows: s.lo > 0.08 ? 18 : 10,
+        sharpen: 40,
+      });
+    } else if (kind === 'level') {
+      const range = s.p99 - s.p05;
+      params.contrast = clamp(Math.round((200 - range) * 0.25), 0, 60);
+      params.brightness = clamp(Math.round((128 - (s.p05 + s.p99) / 2) * 0.25), -30, 30);
+    } else if (kind === 'wb') {
+      const avgRB = (s.ar + s.ab) / 2;
+      params.temperature = clamp(Math.round((s.ab - s.ar) * 0.3), -60, 60);
+      params.tint = clamp(Math.round((avgRB - s.ag) * 0.3), -60, 60);
+    }
+    activeFilter = null;
+    syncSliders(); scheduleRender(); markFilter();
+    busy(false);
+    toast(kind === 'ultra' ? 'Ultra HD otomatis diterapkan ✨' : kind === 'level' ? 'Level otomatis diterapkan' : 'Warna putih diseimbangkan');
+  }
+  $('autoBtn').onclick = () => runAuto('ultra');
+  $('autoLevelBtn').onclick = () => runAuto('level');
+  $('autoWbBtn').onclick = () => runAuto('wb');
+
+  // ---------- Ekspor ----------
+  async function renderFull(scale, mime, q) {
+    const w = Math.round(base.width * scale), h = Math.round(base.height * scale);
+    const big = makeCanvas(w, h), bc = big.getContext('2d');
+    bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = 'high';
+    bc.drawImage(base, 0, 0, w, h);
+    const out = compose(big, params, overlay);
+    return new Promise((res) => out.toBlob(res, mime, q));
+  }
+  function download(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+  function scaleFor(want) {
+    let s = Math.min(want, Math.sqrt(MAX_PIXELS / (base.width * base.height)));
+    if (base.width * base.height > 6e6) s = Math.min(s, 1);
+    return Math.max(1, s);
+  }
+  const extOf = (m) => m === 'image/png' ? 'png' : m === 'image/webp' ? 'webp' : 'jpg';
+  async function exportWith(scale, mime) {
+    busy(true, 'Menyimpan foto…'); await nextFrame();
+    try {
+      const blob = await renderFull(scale, mime, 0.95);
+      if (!blob) throw new Error('blob');
+      download(blob, `foto-ultra-hd-${Date.now()}.${extOf(mime)}`);
+      toast(`Tersimpan ${Math.round(base.width * scale)}×${Math.round(base.height * scale)} ✨`);
+    } catch (e) { toast('Gagal menyimpan, coba foto yang lebih kecil'); }
+    busy(false);
+  }
+  $('saveBtn').onclick = () => { if (base) exportWith(scaleFor(2), 'image/jpeg'); };
+  $('exportBtn').onclick = () => { if (base) exportWith(scaleFor(parseFloat($('exportScale').value)), $('exportFormat').value); };
+  $('shareBtn').onclick = async () => {
+    if (!base) return;
+    busy(true, 'Menyiapkan…'); await nextFrame();
+    const blob = await renderFull(scaleFor(2), 'image/jpeg', 0.95);
+    busy(false);
+    const file = new File([blob], `foto-ultra-hd-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Foto Ultra HD' }); } catch (e) {}
+    } else {
+      toast('Browser ini belum mendukung bagikan. Pakai tombol Unduh.');
+    }
+  };
+
+  // ---------- Muat foto ----------
+  function loadFile(file) {
+    if (!file) return;
+    busy(true, 'Memuat foto…');
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const cv = makeCanvas(img.naturalWidth, img.naturalHeight);
+      cv.getContext('2d').drawImage(img, 0, 0);
+      base = cv; original = cloneCanvas(cv); prev = makePrev(cv);
+      params = defaults(); overlay = emptyOverlay(); activeFilter = 'Asli';
+      history = []; future = [];
+      $('empty').hidden = true; $('wrap').hidden = false; $('dock').hidden = false;
+      syncSliders(); buildFilterGrid(); scheduleRender(); renderOverlayUI();
+      busy(false); URL.revokeObjectURL(url);
+      toast(`Foto dimuat ${img.naturalWidth}×${img.naturalHeight}`);
+    };
+    img.onerror = () => { busy(false); toast('Gagal memuat foto'); };
+    img.src = url;
+  }
+
+  // ---------- Undo / redo / reset ----------
+  function snap() {
+    return { base: cloneCanvas(base), prev: cloneCanvas(prev), params: Object.assign({}, params),
+             overlay: cloneOverlay(overlay), activeFilter };
+  }
+  function pushHistory() {
+    if (!base) return;
+    history.push(snap()); if (history.length > 20) history.shift();
+    future = []; updateButtons();
+  }
+  function restore(s) {
+    base = s.base; prev = s.prev; params = s.params; overlay = s.overlay; activeFilter = s.activeFilter;
+    syncSliders(); refreshThumbs(); scheduleRender(); markFilter(); renderOverlayUI();
+  }
+  function undo() { if (history.length) { future.push(snap()); restore(history.pop()); } }
+  function redo() { if (future.length) { history.push(snap()); restore(future.pop()); } }
+  function reset() {
+    if (!original) return;
+    pushHistory();
+    base = cloneCanvas(original); prev = makePrev(base);
+    params = defaults(); overlay = emptyOverlay(); activeFilter = 'Asli';
+    syncSliders(); refreshThumbs(); scheduleRender(); markFilter(); renderOverlayUI();
+    toast('Kembali ke foto asli');
+  }
+  function updateButtons() {
+    $('undoBtn').disabled = !history.length;
+    $('redoBtn').disabled = !future.length;
+    $('resetBtn').disabled = !original;
+  }
+  $('undoBtn').onclick = undo;
+  $('redoBtn').onclick = redo;
+  $('resetBtn').onclick = reset;
+
+  // Tahan untuk melihat foto asli
+  let dragItem = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!prev || !base) return;
+    const r = canvas.getBoundingClientRect();
+    const nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
+    let best = null, bd = 0.12;
+    [...overlay.texts, ...overlay.stickers].forEach((it) => {
+      const d = Math.hypot(it.x - nx, it.y - ny);
+      if (d < bd) { bd = d; best = it; }
+    });
+    if (best) { pushHistory(); dragItem = best; canvas.setPointerCapture(e.pointerId); return; }
+    showingOriginal = true; scheduleRender();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragItem) return;
+    const r = canvas.getBoundingClientRect();
+    dragItem.x = clamp((e.clientX - r.left) / r.width, 0, 1);
+    dragItem.y = clamp((e.clientY - r.top) / r.height, 0, 1);
+    scheduleRender();
+  });
+  window.addEventListener('pointerup', () => { dragItem = null; });
+  window.addEventListener('pointercancel', () => { dragItem = null; });
+  const holdEnd = () => { if (!showingOriginal) return; showingOriginal = false; scheduleRender(); };
+  window.addEventListener('pointerup', holdEnd);
+  window.addEventListener('pointercancel', holdEnd);
+
+  // ---------- Putar, balik, ukuran, sudut ----------
+  function transform(fn, msg) {
+    if (!base) return;
+    pushHistory();
+    base = fn(base); prev = makePrev(base);
+    refreshThumbs(); scheduleRender();
+    if (msg) toast(msg);
+  }
+  function rotate90(deg) {
+    transform((src) => {
+      const swap = Math.abs(deg) === 90;
+      const c = makeCanvas(swap ? src.height : src.width, swap ? src.width : src.height);
+      const x = c.getContext('2d');
+      x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180);
+      x.drawImage(src, -src.width / 2, -src.height / 2);
+      return c;
+    });
+  }
+  function flip(horizontal) {
+    transform((src) => {
+      const c = makeCanvas(src.width, src.height), x = c.getContext('2d');
+      x.translate(horizontal ? c.width : 0, horizontal ? 0 : c.height);
+      x.scale(horizontal ? -1 : 1, horizontal ? 1 : -1);
+      x.drawImage(src, 0, 0);
+      return c;
+    });
+  }
+  $('rotL').onclick = () => rotate90(-90);
+  $('rotR').onclick = () => rotate90(90);
+  $('flipH').onclick = () => flip(true);
+  $('flipV').onclick = () => flip(false);
+
+  $('angle').addEventListener('input', (e) => { angleDeg = parseFloat(e.target.value); $('angleVal').textContent = angleDeg + '°'; });
+  $('angleReset').onclick = () => { angleDeg = 0; $('angle').value = 0; $('angleVal').textContent = '0°'; };
+  $('angleApply').onclick = () => {
+    if (!base || angleDeg === 0) { toast('Pilih sudut dulu'); return; }
+    const rad = Math.abs(angleDeg) * Math.PI / 180;
+    transform((src) => {
+      const W = Math.round(src.width * Math.cos(rad) + src.height * Math.sin(rad));
+      const H = Math.round(src.width * Math.sin(rad) + src.height * Math.cos(rad));
+      const c = makeCanvas(W, H), x = c.getContext('2d');
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+      x.translate(W / 2, H / 2); x.rotate(angleDeg * Math.PI / 180);
+      x.drawImage(src, -src.width / 2, -src.height / 2);
+      return c;
+    }, 'Sudut diterapkan');
+    angleDeg = 0; $('angle').value = 0; $('angleVal').textContent = '0°';
+  };
+
+  $('resizeApply').onclick = () => {
+    const max = parseInt($('resizeSel').value, 10);
+    if (!base || !max) { toast('Pilih ukuran dulu'); return; }
+    const big = Math.max(base.width, base.height);
+    if (big <= max) { toast('Foto sudah lebih kecil dari ukuran itu'); return; }
+    const k = max / big;
+    transform((src) => {
+      const c = makeCanvas(src.width * k, src.height * k);
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+      x.drawImage(src, 0, 0, c.width, c.height);
+      return c;
+    }, 'Ukuran diubah');
+  };
+
+  // ---------- Crop ----------
+  const cropBox = $('cropBox');
+  const cropScale = () => canvas.getBoundingClientRect().width / canvas.width;
+  function positionCropBox() {
+    const r = canvas.getBoundingClientRect(), wr = $('wrap').getBoundingClientRect(), s = cropScale();
+    cropBox.style.left = (r.left - wr.left + cropRect.x * s) + 'px';
+    cropBox.style.top = (r.top - wr.top + cropRect.y * s) + 'px';
+    cropBox.style.width = (cropRect.w * s) + 'px';
+    cropBox.style.height = (cropRect.h * s) + 'px';
+  }
+  function showCrop() {
+    if (!prev) return;
+    // crop memakai bingkai dan overlay dinonaktifkan selama mode crop
+    showingOriginal = true; scheduleRender();
+    cropRect = { x: prev.width * 0.1, y: prev.height * 0.1, w: prev.width * 0.8, h: prev.height * 0.8 };
+    cropBox.style.display = 'block'; positionCropBox();
+  }
+  function hideCrop() {
+    cropBox.style.display = 'none'; cropRect = null;
+    if (showingOriginal) { showingOriginal = false; scheduleRender(); }
+  }
+  document.querySelectorAll('#ratios .chip').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('#ratios .chip').forEach(x => x.classList.toggle('active', x === b));
+      cropRatio = b.dataset.ratio === 'free' ? null : parseFloat(b.dataset.ratio);
+      if (cropRect && cropRatio) {
+        let w = cropRect.w, h = w / cropRatio;
+        if (h > prev.height * 0.9) { h = prev.height * 0.9; w = h * cropRatio; }
+        cropRect.w = w; cropRect.h = h;
+        cropRect.x = Math.min(cropRect.x, prev.width - w);
+        cropRect.y = Math.min(cropRect.y, prev.height - h);
+        positionCropBox();
+      }
+    };
+  });
+  const pt = (e) => (e.touches ? e.touches[0] : e);
+  function startDrag(e, mode) { e.preventDefault(); const p = pt(e); dragging = { mode, sx: p.clientX, sy: p.clientY, start: Object.assign({}, cropRect) }; }
+  function moveDrag(e) {
+    if (!dragging || !cropRect) return;
+    const p = pt(e), s = 1 / cropScale();
+    const dx = (p.clientX - dragging.sx) * s, dy = (p.clientY - dragging.sy) * s, st = dragging.start;
+    if (dragging.mode === 'move') {
+      cropRect.x = clamp(st.x + dx, 0, prev.width - st.w);
+      cropRect.y = clamp(st.y + dy, 0, prev.height - st.h);
+    } else {
+      let w = clamp(st.w + dx, 40, prev.width - st.x);
+      let h = cropRatio ? w / cropRatio : clamp(st.h + dy, 40, prev.height - st.y);
+      if (cropRatio && st.y + h > prev.height) { h = prev.height - st.y; w = h * cropRatio; }
+      cropRect.w = w; cropRect.h = h;
+    }
+    positionCropBox(); e.preventDefault();
+  }
+  const endDrag = () => { dragging = null; };
+  cropBox.addEventListener('mousedown', (e) => startDrag(e, e.target === $('cropHandle') ? 'resize' : 'move'));
+  cropBox.addEventListener('touchstart', (e) => startDrag(e, e.target === $('cropHandle') ? 'resize' : 'move'), { passive: false });
+  window.addEventListener('mousemove', moveDrag);
+  window.addEventListener('touchmove', moveDrag, { passive: false });
+  window.addEventListener('mouseup', endDrag);
+  window.addEventListener('touchend', endDrag);
+  $('applyCrop').onclick = () => {
+    if (!cropRect) return;
+    const k = base.width / prev.width;
+    const x = cropRect.x * k, y = cropRect.y * k, w = cropRect.w * k, h = cropRect.h * k;
+    hideCrop();
+    transform((src) => {
+      const c = makeCanvas(w, h);
+      c.getContext('2d').drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+      return c;
+    }, 'Crop diterapkan');
+    showPanel('filter');
+  };
+  $('cancelCrop').onclick = () => { hideCrop(); showPanel('filter'); };
+
+  // ---------- Teks, stiker, bingkai ----------
+  const EMOJIS = ['😍','🔥','✨','💛','🌟','🎉','🌸','☀️','🌙','💫','👑','📸'];
+  function renderOverlayUI() {
+    $('border').value = overlay.border.w; $('v-border').textContent = overlay.border.w;
+    document.querySelectorAll('#borderColors .sw').forEach(s => s.classList.toggle('active', s.dataset.c === overlay.border.c));
+  }
+  EMOJIS.forEach((e) => {
+    const b = document.createElement('button');
+    b.className = 'chip emo'; b.textContent = e;
+    b.onclick = () => {
+      if (!base) return;
+      pushHistory();
+      overlay.stickers.push({ emoji: e, size: parseInt($('ssize').value, 10), x: stickerPos.x, y: stickerPos.y });
+      scheduleRender(); toast('Stiker ditambahkan');
+    };
+    $('emojiGrid').appendChild(b);
+  });
+  $('tsize').oninput = () => { $('v-tsize').textContent = $('tsize').value; };
+  $('ssize').oninput = () => { $('v-ssize').textContent = $('ssize').value; };
+  $('textColors').querySelectorAll('.sw').forEach((s) => {
+    s.onclick = () => { textColor = s.dataset.c; $('textColors').querySelectorAll('.sw').forEach(x => x.classList.toggle('active', x === s)); };
+  });
+  $('borderColors').querySelectorAll('.sw').forEach((s) => {
+    s.onclick = () => {
+      if (!base) return;
+      pushHistory(); overlay.border.c = s.dataset.c;
+      if (overlay.border.w === 0) overlay.border.w = 4;
+      renderOverlayUI(); scheduleRender();
+    };
+  });
+  $('border').oninput = (e) => { overlay.border.w = parseInt(e.target.value, 10); $('v-border').textContent = overlay.border.w; scheduleRender(); };
+  $('border').onchange = () => pushHistory();
+  document.querySelectorAll('#posGrid button').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('#posGrid button').forEach(x => x.classList.toggle('active', x === b));
+      textPos = { x: parseFloat(b.dataset.x), y: parseFloat(b.dataset.y) };
+      stickerPos = textPos;
+    };
+  });
+  $('addText').onclick = () => {
+    const t = $('textInput').value.trim();
+    if (!base) return;
+    if (!t) { toast('Tulis teksnya dulu'); return; }
+    pushHistory();
+    overlay.texts.push({ text: t, size: parseInt($('tsize').value, 10), color: textColor, x: textPos.x, y: textPos.y });
+    $('textInput').value = '';
+    scheduleRender(); toast('Teks ditambahkan');
+  };
+  $('clearText').onclick = () => { if (!base) return; pushHistory(); overlay.texts = []; scheduleRender(); toast('Teks dihapus'); };
+  $('addSticker').onclick = () => toast('Ketuk emoji di atas untuk menambah stiker');
+  $('clearSticker').onclick = () => { if (!base) return; pushHistory(); overlay.stickers = []; scheduleRender(); toast('Stiker dihapus'); };
+
+  // ---------- Panel ----------
+  const PANELS = ['filter', 'atur', 'efek', 'warna', 'putar', 'crop', 'tambah', 'simpan'];
+  function showPanel(name) {
+    PANELS.forEach((p) => { $('p-' + p).hidden = p !== name; });
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.panel === name));
+    if (name === 'crop') showCrop(); else hideCrop();
+  }
+  document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => showPanel(t.dataset.panel); });
+
+  // ---------- File ----------
+  $('pickBtn').onclick = () => $('fileInput').click();
+  $('camBtn').onclick = () => $('camInput').click();
+  $('newBtn').onclick = () => $('fileInput').click();
+  $('fileInput').onchange = (e) => { loadFile(e.target.files[0]); e.target.value = ''; };
+  $('camInput').onchange = (e) => { loadFile(e.target.files[0]); e.target.value = ''; };
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  });
+
+  // ---------- Beranda ----------
+  const home = $('home');
+  $('empty').hidden = true;
+  const carousel = $('carousel');
+  carousel.addEventListener('scroll', () => {
+    const step = carousel.children[0].offsetWidth + 14;
+    const idx = Math.round(carousel.scrollLeft / step);
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+  });
+  function waitForPhoto(ultra) {
+    const before = base; let n = 0;
+    const t = setInterval(() => {
+      n++;
+      if (base && base !== before) {
+        clearInterval(t); home.hidden = true;
+        if (ultra) setTimeout(() => $('autoBtn').click(), 300);
+      } else if (n > 150) clearInterval(t);
+    }, 200);
+  }
+  $('homePick').onclick = () => { $('fileInput').click(); waitForPhoto(false); };
+  $('homeCam').onclick = () => { $('camInput').click(); waitForPhoto(false); };
+  $('homeUltra').onclick = () => { $('fileInput').click(); waitForPhoto(true); };
+  $('homeBtn').onclick = () => { home.hidden = false; };
+
+  // ---------- Editor video ----------
+  const vview = $('vview'), vid = $('vid'), vc = $('vcanvas');
+  const vctx = vc.getContext('2d');
+  const VDEF = { brightness:0, contrast:0, saturation:0, hue:0, sepia:0, blur:0 };
+  const VFILTERS = [
+    ['Asli', {}], ['Cerah', { brightness:12, contrast:8 }], ['Vivid', { saturation:40, contrast:12 }],
+    ['Hangat', { sepia:15, saturation:10, brightness:4 }], ['Sejuk', { hue:-8, saturation:5 }],
+    ['Vintage', { sepia:35, contrast:-6, saturation:-15 }], ['Hitam Putih', { saturation:-100 }],
+    ['Dramatis', { contrast:35, saturation:-10, brightness:-4 }], ['Neon', { saturation:55, contrast:20, hue:-10 }],
+    ['Pastel', { saturation:-18, brightness:10, contrast:-12 }], ['Lembut', { blur:1, brightness:6 }],
+  ];
+  const VSL = [
+    ['brightness','Kecerahan',-100,100], ['contrast','Kontras',-100,100], ['saturation','Saturasi',-100,100],
+    ['hue','Rona',-180,180], ['sepia','Sepia',0,100], ['blur','Blur (px)',0,6],
+  ];
+  let vParams = Object.assign({}, VDEF), vRot = 0, vHas = false, vUrl = null;
+  let vStartT = 0, vEndT = 0, vDur = 0, vLoop = 0, vRecording = false;
+
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function vCss() {
+    const p = vParams;
+    return `brightness(${(1 + p.brightness / 100).toFixed(3)}) contrast(${(1 + p.contrast / 100).toFixed(3)}) ` +
+           `saturate(${Math.max(0, 1 + p.saturation / 100).toFixed(3)}) sepia(${(p.sepia / 100).toFixed(3)}) ` +
+           `hue-rotate(${p.hue}deg) blur(${p.blur}px)`;
+  }
+  function vDraw() {
+    if (!vHas) return;
+    const cw = vc.width, ch = vc.height, side = vRot % 180 !== 0;
+    const dw = side ? ch : cw, dh = side ? cw : ch;
+    vctx.save();
+    vctx.clearRect(0, 0, cw, ch);
+    vctx.filter = vCss();
+    vctx.translate(cw / 2, ch / 2);
+    vctx.rotate(vRot * Math.PI / 180);
+    vctx.drawImage(vid, -dw / 2, -dh / 2, dw, dh);
+    vctx.restore();
+  }
+  function updTime() { $('vTime').textContent = `${fmt(vid.currentTime)} / ${fmt(vDur)}`; }
+  function updPlay() { $('vPlay').textContent = vid.paused ? '▶' : '❚❚'; }
+  function setTrimLabels() {
+    $('vStartV').textContent = vStartT.toFixed(1) + ' d';
+    $('vEndV').textContent = vEndT.toFixed(1) + ' d';
+  }
+  function openVideo() { vview.hidden = false; }
+
+  function loadVideo(file) {
+    if (!file) return;
+    busy(true, 'Memuat video…');
+    if (vUrl) URL.revokeObjectURL(vUrl);
+    vUrl = URL.createObjectURL(file);
+    vHas = false; vRot = 0;
+    vid.muted = true; vid.src = vUrl; vid.load();
+    openVideo();
+  }
+  vid.addEventListener('loadedmetadata', () => {
+    const s = Math.min(1, 1280 / Math.max(vid.videoWidth, vid.videoHeight));
+    vc.width = Math.max(2, Math.round(vid.videoWidth * s));
+    vc.height = Math.max(2, Math.round(vid.videoHeight * s));
+    vDur = isFinite(vid.duration) ? vid.duration : 0;
+    vStartT = 0; vEndT = vDur;
+    $('vStart').max = vDur; $('vEnd').max = vDur;
+    $('vStart').value = 0; $('vEnd').value = vDur;
+    setTrimLabels();
+    vHas = true;
+    $('vEmpty').hidden = true; vc.hidden = false;
+    $('vInfo').textContent = `${vid.videoWidth}×${vid.videoHeight} · ${fmt(vDur)}`;
+    updTime(); vDraw(); busy(false);
+    toast('Video dimuat');
+  });
+  vid.addEventListener('loadeddata', vDraw);
+  vid.addEventListener('seeked', vDraw);
+  vid.addEventListener('error', () => { busy(false); toast('Format video ini tidak didukung'); });
+
+  $('vStart').addEventListener('input', (e) => {
+    vStartT = Math.max(0, Math.min(parseFloat(e.target.value), vEndT - 0.2));
+    e.target.value = vStartT; setTrimLabels();
+  });
+  $('vEnd').addEventListener('input', (e) => {
+    vEndT = Math.min(vDur, Math.max(parseFloat(e.target.value), vStartT + 0.2));
+    e.target.value = vEndT; setTrimLabels();
+  });
+
+  function vTick() {
+    vDraw(); updTime();
+    if (vid.paused || vid.ended) { vLoop = 0; updPlay(); return; }
+    if (vid.currentTime >= vEndT) {
+      vid.pause(); vid.currentTime = vStartT; vLoop = 0; updPlay(); vDraw(); return;
+    }
+    vLoop = requestAnimationFrame(vTick);
+  }
+  vid.addEventListener('play', () => { if (!vLoop) vLoop = requestAnimationFrame(vTick); updPlay(); });
+  vid.addEventListener('pause', () => { updPlay(); vDraw(); });
+  $('vPlay').onclick = () => {
+    if (!vHas) return;
+    if (vid.paused) {
+      if (vid.currentTime < vStartT || vid.currentTime >= vEndT) vid.currentTime = vStartT;
+      vid.muted = false;
+      vid.play().catch(() => toast('Video tidak bisa diputar'));
+    } else vid.pause();
+  };
+  $('vRot').onclick = () => {
+    if (!vHas) return;
+    vRot = (vRot + 90) % 360;
+    const tw = vc.width; vc.width = vc.height; vc.height = tw;
+    vDraw();
+  };
+
+  // Filter & slider video
+  const vfGrid = $('vFilters');
+  VFILTERS.forEach(([name, p]) => {
+    const b = document.createElement('button');
+    b.className = 'fcard'; b.innerHTML = `<span style="font-size:12px;font-weight:700">${name}</span>`;
+    b.style.padding = '14px 4px';
+    b.onclick = () => {
+      vParams = Object.assign({}, VDEF, p); vSyncSliders(); vDraw();
+      document.querySelectorAll('#vFilters .fcard').forEach(x => x.classList.toggle('active', x === b));
+    };
+    vfGrid.appendChild(b);
+  });
+  const vsl = $('vSliders');
+  VSL.forEach(([k, name, min, max]) => {
+    const div = document.createElement('div');
+    div.className = 'sl';
+    div.innerHTML = `<div class="tl"><span>${name}</span><b id="vv-${k}"></b></div><input type="range" id="vs-${k}" min="${min}" max="${max}" step="1">`;
+    vsl.appendChild(div);
+    div.querySelector('input').addEventListener('input', (e) => {
+      vParams[k] = parseFloat(e.target.value);
+      $('vv-' + k).textContent = vParams[k];
+      vDraw();
+    });
+  });
+  function vSyncSliders() {
+    VSL.forEach(([k]) => { $('vs-' + k).value = vParams[k]; $('vv-' + k).textContent = vParams[k]; });
+  }
+  vSyncSliders();
+  document.querySelectorAll('[data-vtab]').forEach((t) => {
+    t.onclick = () => {
+      ['filter', 'atur', 'simpan'].forEach((p) => { $('vp-' + p).hidden = p !== t.dataset.vtab; });
+      document.querySelectorAll('[data-vtab]').forEach(x => x.classList.toggle('active', x === t));
+    };
+  });
+
+  // Rekam hasil: filter + potongan + suara, disimpan sebagai MP4 atau WEBM
+  async function vRecord() {
+    if (!vHas || vRecording) return;
+    if (typeof MediaRecorder === 'undefined' || !vc.captureStream) {
+      $('vStatus').textContent = 'Browser ini belum bisa merekam video. Coba Chrome terbaru.';
+      return;
+    }
+    const types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const mime = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    const stream = vc.captureStream(30);
+    try {
+      const vs = vid.captureStream ? vid.captureStream() : vid.mozCaptureStream();
+      vs.getAudioTracks().forEach(t => stream.addTrack(t));
+    } catch (e) { /* video tanpa suara */ }
+    const chunks = [];
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      vRecording = false; vid.pause(); vid.muted = true;
+      const type = rec.mimeType || mime || 'video/webm';
+      const ext = type.includes('mp4') ? 'mp4' : 'webm';
+      download(new Blob(chunks, { type }), `video-edit-${Date.now()}.${ext}`);
+      busy(false);
+      $('vStatus').textContent = 'Video tersimpan ✨';
+      toast('Video tersimpan ✨');
+    };
+    vRecording = true;
+    busy(true, 'Menyiapkan rekaman…');
+    vid.muted = false;
+    vid.currentTime = vStartT;
+    await new Promise((r) => {
+      const t = setTimeout(r, 800);
+      vid.addEventListener('seeked', () => { clearTimeout(t); r(); }, { once: true });
+    });
+    rec.start(250);
+    vid.play().catch(() => {});
+    const total = Math.max(0.1, vEndT - vStartT);
+    const step = () => {
+      vDraw();
+      const pct = Math.min(100, Math.round((vid.currentTime - vStartT) / total * 100));
+      $('busyText').textContent = `Merekam… ${Math.max(0, pct)}%`;
+      if (vid.ended || vid.currentTime >= vEndT || vid.paused) {
+        if (rec.state !== 'inactive') rec.stop();
+        return;
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    $('vStatus').textContent = `Merekam dari ${fmt(vStartT)} sampai ${fmt(vEndT)}. Tunggu sampai selesai.`;
+  }
+  $('vRec').onclick = vRecord;
+  $('vBack').onclick = () => {
+    if (vRecording) return;
+    vid.pause(); vview.hidden = true; home.hidden = false;
+  };
+  $('vPick').onclick = () => $('vidInput').click();
+  $('vPick2').onclick = () => $('vidInput').click();
+  $('homeVideo').onclick = () => { openVideo(); $('vidInput').click(); };
+  $('vidInput').onchange = (e) => { loadVideo(e.target.files[0]); e.target.value = ''; };
+
+  // ---------- Init ----------
+  buildSliders();
+  updateButtons();
+})();
+</script>
+</body>
+</html>
